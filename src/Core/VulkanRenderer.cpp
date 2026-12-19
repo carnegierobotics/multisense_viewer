@@ -69,6 +69,7 @@ namespace VkRender {
         glfwSetWindowUserPointer(window, this);
         glfwSetKeyCallback(window, VulkanRenderer::keyCallback);
         glfwSetWindowSizeCallback(window, VulkanRenderer::resizeCallback);
+        glfwSetFramebufferSizeCallback(window, VulkanRenderer::framebufferSizeCallback);
         glfwSetMouseButtonCallback(window, VulkanRenderer::mouseButtonCallback);
         glfwSetCursorPosCallback(window, VulkanRenderer::cursorPositionCallback);
         glfwSetScrollCallback(window, VulkanRenderer::mouseScrollCallback);
@@ -1320,10 +1321,21 @@ namespace VkRender {
         }
     }
 
+    // On Wayland the surface extent is defined by the swapchain (currentExtent == 0xFFFFFFFF), so the
+    // driver never reports VK_ERROR_OUT_OF_DATE_KHR when the compositor resizes the window. Recreate the
+    // swapchain ourselves whenever the framebuffer size changes; prepareFrame() handles the flag after
+    // waiting on the frame fence.
+    void VulkanRenderer::framebufferSizeCallback(GLFWwindow *window, int width, int height) {
+        auto *myApp = static_cast<VulkanRenderer *>(glfwGetWindowUserPointer(window));
+        if (width > 0 && height > 0 &&
+            (myApp->m_Width != static_cast<uint32_t>(width) || myApp->m_Height != static_cast<uint32_t>(height)))
+            myApp->recreateResourcesNextFrame = true;
+    }
+
     void VulkanRenderer::resizeCallback(GLFWwindow *window, int width, int height) {
         auto *myApp = static_cast<VulkanRenderer *>(glfwGetWindowUserPointer(window));
         if (width > 0 || height > 0) {
-            if (myApp->destWidth != static_cast<uint32_t>(width) &&
+            if (myApp->destWidth != static_cast<uint32_t>(width) ||
                 myApp->destHeight != static_cast<uint32_t>(height))
                 myApp->setWindowSize(static_cast<uint32_t>(width), static_cast<uint32_t>(height));
         }

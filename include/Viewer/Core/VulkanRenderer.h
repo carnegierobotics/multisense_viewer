@@ -283,6 +283,8 @@ namespace VkRender {
 
         static void resizeCallback(GLFWwindow *window, int width, int height);
 
+        static void framebufferSizeCallback(GLFWwindow *window, int width, int height);
+
         static void cursorPositionCallback(GLFWwindow *window, double xPos, double yPos);
 
         static void mouseButtonCallback(GLFWwindow *window, int button, int action, int mods);
